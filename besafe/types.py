@@ -1,0 +1,296 @@
+"""Response types for the BeSafe Network Developer API v2.
+
+All types are :class:`typing.TypedDict` instances — at runtime they are plain
+dicts exactly as returned by the API, with no transformation applied.
+"""
+
+from typing import Any, List, Literal, Optional
+
+try:
+    from typing import TypedDict
+except ImportError:  # pragma: no cover - Python < 3.8 fallback, unused in practice
+    from typing_extensions import TypedDict  # type: ignore
+
+TrustIndex = str  # 'BLACKLISTED' | 'CAUTION' | 'TRUSTED' | 'ALL CLEAR' | ...
+ThreatLevel = Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+KeyTier = Literal["read", "write", "admin"]
+Platform = Literal["discord", "vrchat"]
+WatchlistSeverity = Literal["CRITICAL", "HIGH", "MEDIUM"]
+
+
+class VRChatAccountRef(TypedDict, total=False):
+    vrchatUserId: str
+    vrchatUsername: str
+    isPrimary: bool
+
+
+class BanCaseSummary(TypedDict, total=False):
+    caseNumber: str
+    title: str
+    severity: str
+    status: str
+    evidenceCount: int
+
+
+class ReputationBreakdown(TypedDict, total=False):
+    score: int
+    vouchCount: int
+    negativeCount: int
+    warningsCount: int
+    isTrusted: bool
+
+
+class BanInfo(TypedDict, total=False):
+    isBanned: bool
+    reason: Optional[str]
+    severity: Optional[str]
+    bannedBy: Optional[str]
+    bannedAt: Optional[str]
+    case: Optional[BanCaseSummary]
+
+
+class UserFlags(TypedDict, total=False):
+    isDangerous: bool
+    isThreat: bool
+    isSuspicious: bool
+    isTrusted: bool
+    isVerified: bool
+    isAdult: bool
+
+
+class UserProfile(TypedDict, total=False):
+    found: bool
+    id: Optional[str]
+    username: str
+    displayName: str
+    avatarUrl: Optional[str]
+    trustIndex: TrustIndex
+    threatLevel: ThreatLevel
+    reputation: ReputationBreakdown
+    ban: BanInfo
+    flags: UserFlags
+    unbanHistory: List[Any]
+    vrchatAccounts: List[VRChatAccountRef]
+    watchlistUrl: Optional[str]
+    message: str
+
+
+class QuickCheckResult(TypedDict, total=False):
+    found: bool
+    id: str
+    isBanned: bool
+    isThreat: bool
+    isDangerous: bool
+    isTrusted: bool
+    isVerified: bool
+    trustIndex: TrustIndex
+    threatLevel: ThreatLevel
+    reputationScore: int
+    banReason: Optional[str]
+    caseNumber: Optional[str]
+
+
+class LookupResult(TypedDict, total=False):
+    platform: Platform
+    discordId: Optional[str]
+    tag: Optional[str]
+    vrchatUserId: Optional[str]
+    vrchatUsername: Optional[str]
+    isBanned: bool
+    isDangerous: bool
+    reputation: int
+    isVerified: bool
+
+
+class LookupResponse(TypedDict, total=False):
+    count: int
+    results: List[LookupResult]
+
+
+class WatchlistDiscordAccount(TypedDict, total=False):
+    discordId: str
+    username: str
+
+
+class WatchlistVRChatAccount(TypedDict, total=False):
+    vrchatUserId: str
+    vrchatUsername: str
+
+
+class WatchlistEntry(TypedDict, total=False):
+    caseNumber: Optional[str]
+    id: str
+    displayName: str
+    avatarUrl: Optional[str]
+    reason: Optional[str]
+    severity: str
+    trustIndex: TrustIndex
+    isBanned: bool
+    status: str
+    evidenceCount: int
+    discordAccounts: List[WatchlistDiscordAccount]
+    vrchatAccounts: List[WatchlistVRChatAccount]
+    addedAt: str
+    updatedAt: str
+
+
+class WatchlistResponse(TypedDict, total=False):
+    count: int
+    results: List[WatchlistEntry]
+
+
+class BanResponse(TypedDict, total=False):
+    success: bool
+    banned: bool
+    unbanned: bool
+    userId: str
+    enforcementQueued: bool
+    message: str
+
+
+class ReportResponse(TypedDict, total=False):
+    success: bool
+    reportId: str
+    accessToken: str
+
+
+class AppealResponse(TypedDict, total=False):
+    success: bool
+    appealId: str
+    accessToken: str
+
+
+class ReputationResponse(TypedDict, total=False):
+    success: bool
+    userId: str
+    previousScore: int
+    newScore: int
+    trustIndex: TrustIndex
+
+
+class VerificationResponse(TypedDict, total=False):
+    success: bool
+    requestId: str
+    message: str
+
+
+class BanlistEntry(TypedDict, total=False):
+    id: str
+    type: Platform
+    targetId: str
+    reason: str
+    addedAt: str
+
+
+class Banlist(TypedDict, total=False):
+    listId: str
+    name: str
+    entryCount: int
+    entries: List[BanlistEntry]
+
+
+class BanlistExportItem(TypedDict, total=False):
+    type: Platform
+    id: str
+    reason: str
+    addedAt: str
+
+
+class BanlistEntryResponse(TypedDict, total=False):
+    success: bool
+    entryId: str
+    listId: str
+    enforcementQueued: bool
+
+
+class BanlistRemoveResponse(TypedDict, total=False):
+    success: bool
+    deleted: bool
+    targetId: str
+    enforcementQueued: bool
+
+
+class PublicListing(TypedDict, total=False):
+    isListed: bool
+    description: str
+    category: str
+
+
+class GuildSettings(TypedDict, total=False):
+    autoBanEnabled: bool
+    autoUnbanDiscordEnabled: bool
+    autoUnbanVRChatEnabled: bool
+    vrchatBotEnabled: bool
+    vrchatGroupId: str
+    vrchatAutoBanEnabled: bool
+    vrchatMutualsCheckEnabled: bool
+    vrchatMutualsCheckChannelId: str
+    staffChannelId: str
+    staffRoleId: str
+    logChannelId: str
+    verificationEnabled: bool
+    verificationRoleId: str
+    ageRoleEnabled: bool
+    ageRoleId: str
+    autoAssignAgeRole: bool
+    disableAgeVerifyCommand: bool
+    autoBanThreshold: int
+    warningThreshold: int
+    tempBanDuration: int
+    customBanlistId: str
+    banlistSelectionMode: Literal["global", "custom", "both"]
+    publicListing: PublicListing
+
+
+class GuildSettingsResponse(TypedDict, total=False):
+    guildId: str
+    name: str
+    settings: GuildSettings
+    success: bool
+
+
+class SyncBansResponse(TypedDict, total=False):
+    success: bool
+    guildId: str
+    syncQueued: bool
+    targetsEnforced: int
+    syncedAt: str
+
+
+class KeyApplicationResponse(TypedDict, total=False):
+    success: bool
+    requestId: str
+    status: str
+    tier: KeyTier
+    message: str
+
+
+class KeyApplicationStatus(TypedDict, total=False):
+    requestId: str
+    botName: str
+    botId: str
+    serverCount: int
+    developerEmail: str
+    status: Literal["pending", "approved", "rejected"]
+    tier: KeyTier
+    createdAt: str
+
+
+class IssuedKeyInfo(TypedDict, total=False):
+    botName: str
+    botId: str
+    scope: KeyTier
+    isRevoked: bool
+    createdAt: str
+    lastUsedAt: Optional[str]
+
+
+class KeyStatusResponse(TypedDict, total=False):
+    success: bool
+    count: int
+    applications: List[KeyApplicationStatus]
+    issuedKeysCount: int
+    issuedKeys: List[IssuedKeyInfo]
+
+
+__all__ = [name for name in dir() if not name.startswith("_")]

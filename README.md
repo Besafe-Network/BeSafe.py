@@ -1,0 +1,164 @@
+# besafe.py
+
+Official Python client for the [BeSafe Network](https://besafe-network.com) Developer API v2 — cross-platform safety intelligence and enforcement for Discord & VRChat communities.
+
+- **Sync and async clients** — use `besafe.Client` in scripts and `besafe.AsyncClient` inside discord.py bots and other asyncio apps
+- **Fully typed** — TypedDicts for every request and response, `py.typed` included
+- **Thin and honest** — responses are the API's JSON, no lossy remodelling
+
+## Installation
+
+```bash
+pip install besafe.py
+```
+
+## Getting an API key
+
+Apply at [besafe-network.com/request-api-key](https://besafe-network.com/request-api-key) or programmatically (see below). Keys come in three scopes:
+
+| Scope | Access |
+|---|---|
+| `read` | Safety intelligence: user profiles, threat checks, lookup, watchlist, banlist reads, guild settings reads |
+| `write` | Everything in `read`, plus community contributions: filing reports, submitting appeals, adjusting reputation |
+| `admin` | Everything in `write`, plus enforcement: bans, unbans, verifications, banlist writes, guild management |
+
+`read` and `write` keys are issued through the public application review. `admin` keys are **not** available through the application flow — they are issued directly by BeSafe staff from the admin dashboard.
+
+## Quick start
+
+### Sync (scripts, Flask/Django, CLI tooling)
+
+```python
+import besafe
+
+client = besafe.Client(api_key="bs_your_key_here")
+# base_url defaults to https://besafe-network.com
+
+# Lightweight threat check — use this in join gates
+check = client.users.check("123456789012345678")
+if check["isThreat"]:
+    print(f"Threat detected: {check['threatLevel']} ({check['trustIndex']})")
+
+# Full safety profile
+profile = client.users.get("123456789012345678")
+print(profile.get("ban", {}).get("isBanned"), profile.get("reputation", {}).get("score"))
+```
+
+### Async (discord.py bots)
+
+```python
+import besafe
+
+client = besafe.AsyncClient(api_key="bs_your_key_here")
+
+@bot.event
+async def on_member_join(member):
+    check = await client.users.check(str(member.id))
+    if check["isThreat"]:
+        await member.guild.ban(member, reason=f"BeSafe: {check.get('banReason') or 'watchlisted'}")
+```
+
+Both clients support context managers (`with` / `async with`) for clean connection teardown.
+
+## API overview
+
+### Read endpoints (any key tier)
+
+```python
+client.users.get(user_id)                 # full safety profile
+client.users.check(user_id)               # lightweight threat check
+client.lookup(query)                      # cross-platform search
+client.watchlist.list(limit=50)           # dangerous persons feed (optional severity=)
+client.banlists.get(list_id)              # custom banlist detail (ObjectId or exact name)
+client.banlists.export(list_id, "csv")    # export as list of dicts, or raw CSV text
+client.guilds.get_settings(guild_id)      # guild node configuration
+```
+
+### Community write endpoints (write + admin keys)
+
+```python
+# Reports & appeals (both return an accessToken for thread tracking)
+client.reports.submit(target_user_id="...", reason="...", evidence=["https://..."])
+client.appeals.submit(user_id="...", email="user@example.com", reason="...")
+
+# Reputation — either a delta or a single vouch/flag rating
+client.users.adjust_reputation("123...", delta=-5, reason="Spam")
+client.users.adjust_reputation("123...", rating=-1, rater_id="my-bot")
+```
+
+### Enforcement endpoints (admin keys only)
+
+These require a staff-issued `admin` key — a `write` key receives `403` with `requiredScope: "admin"`.
+Enforcement is **asynchronous**: bans are recorded instantly and cross-platform enforcement (all linked Discord guilds + VRChat groups) is queued and processed in the background — responses return `enforcementQueued: True`.
+
+```python
+# Global bans
+client.bans.create(
+    "888777666555444333",
+    "Raid coordination",
+    vrchat_user_id="usr_a1b2c3d4-...",   # optional
+    evidence=["https://example.com/proof.png"],
+)
+client.bans.lift("888777666555444333", "Appeal approved")
+
+# Age verification submission (base64 photos; dob accepts str, date, or datetime)
+client.verifications.submit("123...", id_photo=base64_str, face_photo=base64_str, dob="1999-05-15")
+
+# Custom banlists — entry_type is 'discord' or 'vrchat'
+client.banlists.add_entry("my-list", "discord", "123...", reason="...")
+client.banlists.remove_entry("my-list", "target-or-entry-id")
+
+# Guild nodes — settings is a plain dict (allowlisted keys only server-side)
+client.guilds.update_settings("guild-id", {"autoBanEnabled": True, "logChannelId": "..."})
+client.guilds.sync_bans("guild-id")
+```
+
+### Applying for a key programmatically (no key required)
+
+```python
+application = besafe.Client.apply_for_key(
+    project_name="Guardian Bot",
+    contact_email="dev@example.com",
+    intended_use="Auto-moderation join gates for 40 servers",
+    tier="read",
+)
+
+# Later, check status (works without an API key):
+client = besafe.Client()
+status = client.keys.status(email="dev@example.com")
+# or: client.keys.status(request_id=application["requestId"])
+```
+
+## Error handling
+
+```python
+import besafe
+from besafe import BeSafeApiError, BeSafeNetworkError
+
+try:
+    client.users.get("123")
+except BeSafeApiError as err:
+    # Server responded with an error status
+    print(err.status_code, err.response_body)
+    # 401 = missing key, 403 = invalid/revoked key or insufficient scope
+except BeSafeNetworkError as err:
+    # Request never reached the API
+    print("Network failure:", err)
+```
+
+## Full type support
+
+All response types are exported as TypedDicts:
+
+```python
+from besafe.types import (
+    UserProfile, QuickCheckResult, WatchlistEntry, Banlist,
+    GuildSettings, KeyTier,
+)
+```
+
+## Notes
+
+- Python 3.9+, single dependency (`httpx`), works in any framework
+- **Never embed a write- or admin-scope key in client-side/distributed code.** Admin keys grant real enforcement power across the network.
+- All key tiers are rate-limit free for legitimate use; abuse leads to revocation.
