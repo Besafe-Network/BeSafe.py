@@ -171,7 +171,31 @@ class ReputationResponse(TypedDict, total=False):
 class VerificationResponse(TypedDict, total=False):
     success: bool
     requestId: str
+    status: str
     message: str
+
+
+class VerificationStatus(TypedDict, total=False):
+    """Status of a submitted verification request."""
+
+    requestId: str
+    userId: str
+    status: str  # "pending" | "approved" | "rejected"
+    isVerified: bool
+    dob: str  # present only once approved
+    submittedAt: str
+    reviewedAt: Optional[str]
+
+
+class UserVerificationStatus(TypedDict, total=False):
+    """Age verification status for a user (the read-tier age check)."""
+
+    userId: str
+    isVerified: bool  # whether staff have confirmed the dob
+    dob: Optional[str]  # ISO date - present whenever a dob is on file
+    age: Optional[int]  # exact age in whole years
+    isAdult: bool
+    verifiedAt: Optional[str]
 
 
 class BanlistEntry(TypedDict, total=False):

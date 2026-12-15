@@ -29,7 +29,9 @@ from .types import (
     ReputationResponse,
     SyncBansResponse,
     UserProfile,
+    UserVerificationStatus,
     VerificationResponse,
+    VerificationStatus,
     WatchlistResponse,
     WatchlistSeverity,
 )
@@ -69,6 +71,13 @@ class UsersNamespace(_BaseNamespace):
     def check(self, user_id: str) -> QuickCheckResult:
         """Lightweight boolean threat check — fast, safe for join gates at high frequency."""
         return self._client._request("GET", f"/users/{_q(user_id)}/check")
+
+    def get_verification(self, user_id: str) -> UserVerificationStatus:
+        """Age verification status for a user - any key tier, including read-only.
+
+        ``dob``/``age`` are populated whenever a date of birth is on file;
+        ``isVerified`` tells you whether staff have confirmed it."""
+        return self._client._request("GET", f"/users/{_q(user_id)}/verification")
 
     def adjust_reputation(
         self,
@@ -149,12 +158,31 @@ class VerificationsNamespace(_BaseNamespace):
         id_photo: str,
         face_photo: str,
         dob: Union[str, date, datetime],
+        email: str,
+        *,
+        username: Optional[str] = None,
     ) -> VerificationResponse:
         """Submit an age verification request (base64 ID document + face photo).
 
-        Requires an admin key."""
-        body = {"userId": user_id, "idPhoto": id_photo, "facePhoto": face_photo, "dob": _iso_dob(dob)}
+        Requires a read/write or admin key. ``email`` is required — the user is
+        notified at that address once staff approve or reject the request.
+        Poll :meth:`get` with the returned ``requestId`` if you also need the
+        decision programmatically."""
+        body = _clean({
+            "userId": user_id,
+            "idPhoto": id_photo,
+            "facePhoto": face_photo,
+            "dob": _iso_dob(dob),
+            "email": email,
+            "username": username,
+        })
         return self._client._request("POST", "/verifications", body=body)
+
+    def get(self, request_id: str) -> VerificationStatus:
+        """Check the status of a submitted verification request. Any key tier.
+
+        ``dob`` is present only once approved - never for pending/rejected requests."""
+        return self._client._request("GET", f"/verifications/{_q(request_id)}")
 
 
 class WatchlistNamespace(_BaseNamespace):

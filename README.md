@@ -18,9 +18,9 @@ Apply at [besafe-network.com/request-api-key](https://besafe-network.com/request
 
 | Scope | Access |
 |---|---|
-| `read` | Safety intelligence: user profiles, threat checks, lookup, watchlist, banlist reads, guild settings reads |
-| `write` | Everything in `read`, plus community contributions: filing reports, submitting appeals, adjusting reputation |
-| `admin` | Everything in `write`, plus enforcement: bans, unbans, verifications, banlist writes, guild management |
+| `read` | Safety intelligence: user profiles, threat checks, age-verification checks, lookup, watchlist, banlist reads, guild settings reads |
+| `write` | Everything in `read`, plus community contributions: filing reports, submitting appeals, adjusting reputation, submitting age verifications |
+| `admin` | Everything in `write`, plus enforcement: bans, unbans, banlist writes, guild management |
 
 `read` and `write` keys are issued through the public application review. `admin` keys are **not** available through the application flow — they are issued directly by BeSafe staff from the admin dashboard.
 
@@ -72,6 +72,10 @@ client.watchlist.list(limit=50)           # dangerous persons feed (optional sev
 client.banlists.get(list_id)              # custom banlist detail (ObjectId or exact name)
 client.banlists.export(list_id, "csv")    # export as list of dicts, or raw CSV text
 client.guilds.get_settings(guild_id)      # guild node configuration
+
+# Age checks — the read-tier verification primitive
+v = client.users.get_verification(user_id)  # {"isVerified", "dob", "age", "isAdult", "verifiedAt"}
+client.verifications.get(request_id)        # poll a submission's review status
 ```
 
 ### Community write endpoints (write + admin keys)
@@ -84,6 +88,16 @@ client.appeals.submit(user_id="...", email="user@example.com", reason="...")
 # Reputation — either a delta or a single vouch/flag rating
 client.users.adjust_reputation("123...", delta=-5, reason="Spam")
 client.users.adjust_reputation("123...", rating=-1, rater_id="my-bot")
+
+# Age verification submission — the user is emailed once staff decide
+client.verifications.submit(
+    "123...",
+    id_photo=base64_str,
+    face_photo=base64_str,
+    dob="1999-05-15",            # str, date, or datetime
+    email="member@example.com",  # required — receives the outcome notification
+    username="CoolMember",       # optional
+)
 ```
 
 ### Enforcement endpoints (admin keys only)
@@ -100,9 +114,6 @@ client.bans.create(
     evidence=["https://example.com/proof.png"],
 )
 client.bans.lift("888777666555444333", "Appeal approved")
-
-# Age verification submission (base64 photos; dob accepts str, date, or datetime)
-client.verifications.submit("123...", id_photo=base64_str, face_photo=base64_str, dob="1999-05-15")
 
 # Custom banlists — entry_type is 'discord' or 'vrchat'
 client.banlists.add_entry("my-list", "discord", "123...", reason="...")
