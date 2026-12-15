@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Union
 
 import httpx
 
-from .client import DEFAULT_BASE_URL, _clean, _iso_dob, _q
+from .client import DEFAULT_BASE_URL, _clean, _iso_dob, _iso_dt, _q
 from .errors import BeSafeApiError, BeSafeNetworkError
 from .types import (
     AppealResponse,
@@ -18,6 +18,7 @@ from .types import (
     BanlistExportItem,
     BanlistRemoveResponse,
     BanResponse,
+    BatchCheckResponse,
     GuildSettings,
     GuildSettingsResponse,
     KeyApplicationResponse,
@@ -52,6 +53,12 @@ class AsyncUsersNamespace(_BaseNamespace):
     async def check(self, user_id: str) -> QuickCheckResult:
         """Lightweight boolean threat check — fast, safe for join gates at high frequency."""
         return await self._client._request("GET", f"/users/{_q(user_id)}/check")
+
+    async def check_batch(self, user_ids: List[str]) -> BatchCheckResponse:
+        """Batch threat check - up to 100 exact Discord/VRChat IDs in one round trip.
+
+        Built for member-list scanning; use get()/check() for fuzzy single lookups."""
+        return await self._client._request("POST", "/users/check-batch", body={"userIds": user_ids})
 
     async def get_verification(self, user_id: str) -> UserVerificationStatus:
         """Age verification status for a user - any key tier, including read-only.
@@ -172,9 +179,13 @@ class AsyncWatchlistNamespace(_BaseNamespace):
         *,
         limit: Optional[int] = None,
         severity: Optional[WatchlistSeverity] = None,
+        since: Union[str, datetime, None] = None,
     ) -> WatchlistResponse:
-        """Dangerous persons watchlist feed. Optionally filter by severity and limit."""
-        query = _clean({"limit": limit, "severity": severity})
+        """Dangerous persons watchlist feed. Optionally filter by severity and limit.
+
+        Pass ``since`` (the previous response's ``syncedAt``) for incremental sync -
+        removals never appear incrementally, so full-sync periodically."""
+        query = _clean({"limit": limit, "severity": severity, "since": _iso_dt(since) if since else None})
         return await self._client._request("GET", "/watchlist", query=query)
 
 

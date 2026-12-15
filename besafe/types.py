@@ -136,6 +136,8 @@ class WatchlistEntry(TypedDict, total=False):
 
 class WatchlistResponse(TypedDict, total=False):
     count: int
+    incremental: bool  # True when since filtered this to changes only
+    syncedAt: str  # pass back as since= on the next poll for incremental sync
     results: List[WatchlistEntry]
 
 
@@ -185,6 +187,29 @@ class VerificationStatus(TypedDict, total=False):
     dob: str  # present only once approved
     submittedAt: str
     reviewedAt: Optional[str]
+
+
+class BatchCheckResult(TypedDict, total=False):
+    """One entry of a batch threat check."""
+
+    input: str  # the ID exactly as passed in the request
+    found: bool
+    id: str
+    isBanned: bool
+    isThreat: bool
+    isDangerous: bool
+    isTrusted: bool
+    isVerified: bool
+    trustIndex: str
+    threatLevel: str
+    reputationScore: int
+    banReason: Optional[str]
+    caseNumber: Optional[str]
+
+
+class BatchCheckResponse(TypedDict, total=False):
+    count: int
+    results: List[BatchCheckResult]
 
 
 class UserVerificationStatus(TypedDict, total=False):
@@ -263,6 +288,27 @@ class GuildSettings(TypedDict, total=False):
     tempBanDuration: int
     customBanlistId: str
     banlistSelectionMode: Literal["global", "custom", "both"]
+    # Security suite — see the dashboard security section for what each does
+    minAccountAgeDays: int
+    altAccountAction: Literal["alert", "quarantine", "kick"]
+    quarantineRoleId: str
+    raidDetectionEnabled: bool
+    raidJoinThreshold: int
+    raidJoinWindowSeconds: int
+    raidAction: Literal["lockdown", "alert"]
+    raidKickNewMembers: bool
+    raidLockdownMinutes: int
+    scamLinkProtectionEnabled: bool
+    scamLinkAction: Literal["delete", "timeout", "kick"]
+    modmailEnabled: bool
+    modmailChannelId: str
+    antiNukeEnabled: bool
+    antiNukeAction: Literal["alert", "strip"]
+    antiNukeThreshold: int
+    antiNukeWindowSeconds: int
+    vrchatAutoAcceptJoinRequests: bool
+    vrchatAutoAcceptRequireVerified: bool
+    securityDigestEnabled: bool
     publicListing: PublicListing
 
 

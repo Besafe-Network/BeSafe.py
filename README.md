@@ -67,8 +67,15 @@ Both clients support context managers (`with` / `async with`) for clean connecti
 ```python
 client.users.get(user_id)                 # full safety profile
 client.users.check(user_id)               # lightweight threat check
+client.users.check_batch(user_ids)        # up to 100 IDs in one call — roster scans
 client.lookup(query)                      # cross-platform search
 client.watchlist.list(limit=50)           # dangerous persons feed (optional severity=)
+
+# Incremental watchlist sync — pass the previous response's synced_at back in.
+# Removals are not represented in incremental results: run a full sync
+# (no `since`) periodically to reconcile deletions.
+delta = client.watchlist.list(since=last_synced_at)
+last_synced_at = delta["syncedAt"]
 client.banlists.get(list_id)              # custom banlist detail (ObjectId or exact name)
 client.banlists.export(list_id, "csv")    # export as list of dicts, or raw CSV text
 client.guilds.get_settings(guild_id)      # guild node configuration
