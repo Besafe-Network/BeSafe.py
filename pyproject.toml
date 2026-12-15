@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "besafe.py"
-version = "1.0.0"
+version = "1.0.1"
 description = "Official Python client for the BeSafe Network Developer API v2 — cross-platform safety intelligence and enforcement for Discord & VRChat communities."
 readme = "README.md"
 license = { text = "MIT" }
