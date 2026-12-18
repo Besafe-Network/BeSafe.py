@@ -24,6 +24,12 @@ class VRChatAccountRef(TypedDict, total=False):
     isPrimary: bool
 
 
+class DiscordAccountRef(TypedDict, total=False):
+    discordId: str
+    username: str
+    isPrimary: bool
+
+
 class BanCaseSummary(TypedDict, total=False):
     caseNumber: str
     title: str
@@ -71,6 +77,7 @@ class UserProfile(TypedDict, total=False):
     flags: UserFlags
     unbanHistory: List[Any]
     vrchatAccounts: List[VRChatAccountRef]
+    discordAccounts: List[DiscordAccountRef]
     watchlistUrl: Optional[str]
     message: str
 
