@@ -52,6 +52,7 @@ class BanInfo(TypedDict, total=False):
     severity: Optional[str]
     bannedBy: Optional[str]
     bannedAt: Optional[str]
+    evidence: List[str]
     case: Optional[BanCaseSummary]
 
 
@@ -148,11 +149,26 @@ class WatchlistResponse(TypedDict, total=False):
     results: List[WatchlistEntry]
 
 
+class LinkedAccountCounts(TypedDict, total=False):
+    discord: int
+    vrchat: int
+
+
 class BanResponse(TypedDict, total=False):
     success: bool
     banned: bool
     unbanned: bool
     userId: str
+    enforcementQueued: bool
+    caseNumber: Optional[str]
+    linkedAccounts: LinkedAccountCounts
+    message: str
+
+
+class LinkAccountsResponse(TypedDict, total=False):
+    success: bool
+    caseNumber: str
+    linkedAccounts: LinkedAccountCounts
     enforcementQueued: bool
     message: str
 

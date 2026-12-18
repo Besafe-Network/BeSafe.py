@@ -178,5 +178,6 @@ from besafe.types import (
 ## Notes
 
 - Python 3.9+, single dependency (`httpx`), works in any framework
+- Anywhere a VRChat user ID is accepted you may pass a full profile link (`https://vrchat.com/home/user/usr_...`) — the API resolves it to the bare `usr_` id automatically.
 - **Never embed a write- or admin-scope key in client-side/distributed code.** Admin keys grant real enforcement power across the network.
 - All key tiers are rate-limit free for legitimate use; abuse leads to revocation.

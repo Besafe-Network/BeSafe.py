@@ -18,6 +18,7 @@ from .types import (
     BanlistExportItem,
     BanlistRemoveResponse,
     BanResponse,
+    LinkAccountsResponse,
     BatchCheckResponse,
     GuildSettings,
     GuildSettingsResponse,
@@ -122,13 +123,38 @@ class BansNamespace(_BaseNamespace):
         reason: str,
         *,
         vrchat_user_id: Optional[str] = None,
+        vrchat_user_ids: Optional[List[str]] = None,
+        discord_ids: Optional[List[str]] = None,
         evidence: Optional[List[str]] = None,
     ) -> BanResponse:
         """Issue a global ban. Recorded instantly; cross-platform enforcement
         (all linked Discord guilds + VRChat groups) is queued and processed in
-        the background. Requires an admin key."""
-        body = _clean({"userId": user_id, "reason": reason, "vrchatUserId": vrchat_user_id, "evidence": evidence})
+        the background. Requires an admin key.
+
+        vrchat_user_ids / discord_ids link additional accounts into the
+        ban case — every linked account is enforced and lifted together."""
+        body = _clean({
+            "userId": user_id,
+            "reason": reason,
+            "vrchatUserId": vrchat_user_id,
+            "vrchatUserIds": vrchat_user_ids,
+            "discordIds": discord_ids,
+            "evidence": evidence,
+        })
         return self._client._request("POST", "/bans", body=body)
+
+    def link_accounts(
+        self,
+        user_id: str,
+        *,
+        discord_ids: Optional[List[str]] = None,
+        vrchat_user_ids: Optional[List[str]] = None,
+    ) -> LinkAccountsResponse:
+        """Link additional Discord/VRChat accounts to a user's existing ban case.
+        Enforcement is queued per newly-linked account only — already-banned
+        accounts are never re-notified. Requires an admin key."""
+        body = _clean({"discordIds": discord_ids, "vrchatUserIds": vrchat_user_ids})
+        return self._client._request("POST", f"/bans/{_q(user_id)}/accounts", body=body)
 
     def lift(self, user_id: str, reason: Optional[str] = None) -> BanResponse:
         """Lift a global ban (lifts the whole ban case when one exists). Requires an admin key."""
