@@ -19,6 +19,8 @@ from .types import (
     BanlistRemoveResponse,
     BanResponse,
     LinkAccountsResponse,
+    ScamDomainCheckResponse,
+    ScamDomainSubmitResponse,
     BatchCheckResponse,
     GuildSettings,
     GuildSettingsResponse,
@@ -132,6 +134,36 @@ class AsyncBansNamespace(_BaseNamespace):
         """Lift a global ban (lifts the whole ban case when one exists). Requires an admin key."""
         body = {"reason": reason} if reason else None
         return await self._client._request("DELETE", f"/bans/{_q(user_id)}", body=body)
+
+
+class AsyncScamDomainsNamespace(_BaseNamespace):
+    """Network scam-link blocklist submissions. Requires a write or admin key."""
+
+    async def submit(
+        self,
+        domains: List[str],
+        *,
+        reason: Optional[str] = None,
+    ) -> ScamDomainSubmitResponse:
+        """Submit scam/phishing domains to the network blocklist — up to 50 per call.
+        Entries propagate to every protected guild within ~60 seconds. Domains are
+        normalized server-side (protocol/www/paths stripped); high-value legitimate
+        platform apexes are refuse-listed and come back in ``rejected``."""
+        body = _clean({"domains": domains, "reason": reason})
+        return await self._client._request("POST", "/scam-domains", body=body)
+
+    async def check(
+        self,
+        links: Optional[List[str]] = None,
+        *,
+        text: Optional[str] = None,
+    ) -> ScamDomainCheckResponse:
+        """Check links against the network scam blocklist — exact or subdomain
+        matches count as blocked, mirroring enforcement. Pass ``links`` for
+        per-entry verdicts or ``text`` for free message scanning (hostnames are
+        extracted server-side, only blocked matches returned). Any key tier."""
+        body = _clean({"links": links, "text": text})
+        return await self._client._request("POST", "/scam-domains/check", body=body)
 
 
 class AsyncReportsNamespace(_BaseNamespace):
@@ -353,6 +385,7 @@ class AsyncClient:
 
         self.users = AsyncUsersNamespace(self)
         self.bans = AsyncBansNamespace(self)
+        self.scam_domains = AsyncScamDomainsNamespace(self)
         self.reports = AsyncReportsNamespace(self)
         self.appeals = AsyncAppealsNamespace(self)
         self.verifications = AsyncVerificationsNamespace(self)

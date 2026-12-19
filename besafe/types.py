@@ -165,6 +165,41 @@ class BanResponse(TypedDict, total=False):
     message: str
 
 
+class ScamDomainRejection(TypedDict, total=False):
+    input: str
+    error: str
+
+
+class ScamDomainCheckResult(TypedDict, total=False):
+    input: str
+    domain: str
+    isBlocked: bool
+    matchedDomain: Optional[str]
+    matchType: Optional[str]
+    reason: Optional[str]
+    since: Optional[str]
+    error: str
+
+
+class ScamDomainCheckResponse(TypedDict, total=False):
+    mode: str
+    blockedCount: int
+    count: int
+    results: List[ScamDomainCheckResult]
+    isBlocked: bool
+    hostsScanned: int
+    blocked: List[ScamDomainCheckResult]
+
+
+class ScamDomainSubmitResponse(TypedDict, total=False):
+    success: bool
+    submitted: int
+    duplicates: int
+    rejected: List[ScamDomainRejection]
+    domains: List[str]
+    message: str
+
+
 class LinkAccountsResponse(TypedDict, total=False):
     success: bool
     caseNumber: str

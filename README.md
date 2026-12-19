@@ -83,6 +83,11 @@ client.guilds.get_settings(guild_id)      # guild node configuration
 # Age checks — the read-tier verification primitive
 v = client.users.get_verification(user_id)  # {"isVerified", "dob", "age", "isAdult", "verifiedAt"}
 client.verifications.get(request_id)        # poll a submission's review status
+
+# Scam-link checks — per-link verdicts or free message scanning.
+# Exact host or any subdomain of a listed domain counts as blocked.
+client.scam_domains.check(["https://evil.com/x", "discord.com"])
+client.scam_domains.check(text=message_content)  # hosts extracted server-side
 ```
 
 ### Community write endpoints (write + admin keys)
@@ -91,6 +96,12 @@ client.verifications.get(request_id)        # poll a submission's review status
 # Reports & appeals (both return an accessToken for thread tracking)
 client.reports.submit(target_user_id="...", reason="...", evidence=["https://..."])
 client.appeals.submit(user_id="...", email="user@example.com", reason="...")
+
+# Scam-link blocklist submissions — propagate network-wide within ~60s, max 50 per call
+client.scam_domains.submit(
+    ["fake-steam-login.com", "https://phish-example.net/claim"],
+    reason="Phishing campaign",
+)
 
 # Reputation — either a delta or a single vouch/flag rating
 client.users.adjust_reputation("123...", delta=-5, reason="Spam")

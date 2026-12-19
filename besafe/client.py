@@ -19,6 +19,8 @@ from .types import (
     BanlistRemoveResponse,
     BanResponse,
     LinkAccountsResponse,
+    ScamDomainCheckResponse,
+    ScamDomainSubmitResponse,
     BatchCheckResponse,
     GuildSettings,
     GuildSettingsResponse,
@@ -160,6 +162,36 @@ class BansNamespace(_BaseNamespace):
         """Lift a global ban (lifts the whole ban case when one exists). Requires an admin key."""
         body = {"reason": reason} if reason else None
         return self._client._request("DELETE", f"/bans/{_q(user_id)}", body=body)
+
+
+class ScamDomainsNamespace(_BaseNamespace):
+    """Network scam-link blocklist submissions. Requires a write or admin key."""
+
+    def submit(
+        self,
+        domains: List[str],
+        *,
+        reason: Optional[str] = None,
+    ) -> ScamDomainSubmitResponse:
+        """Submit scam/phishing domains to the network blocklist — up to 50 per call.
+        Entries propagate to every protected guild within ~60 seconds. Domains are
+        normalized server-side (protocol/www/paths stripped); high-value legitimate
+        platform apexes are refuse-listed and come back in ``rejected``."""
+        body = _clean({"domains": domains, "reason": reason})
+        return self._client._request("POST", "/scam-domains", body=body)
+
+    def check(
+        self,
+        links: Optional[List[str]] = None,
+        *,
+        text: Optional[str] = None,
+    ) -> ScamDomainCheckResponse:
+        """Check links against the network scam blocklist — exact or subdomain
+        matches count as blocked, mirroring enforcement. Pass ``links`` for
+        per-entry verdicts or ``text`` for free message scanning (hostnames are
+        extracted server-side, only blocked matches returned). Any key tier."""
+        body = _clean({"links": links, "text": text})
+        return self._client._request("POST", "/scam-domains/check", body=body)
 
 
 class ReportsNamespace(_BaseNamespace):
@@ -381,6 +413,7 @@ class Client:
 
         self.users = UsersNamespace(self)
         self.bans = BansNamespace(self)
+        self.scam_domains = ScamDomainsNamespace(self)
         self.reports = ReportsNamespace(self)
         self.appeals = AppealsNamespace(self)
         self.verifications = VerificationsNamespace(self)
