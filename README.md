@@ -142,6 +142,40 @@ client.guilds.update_settings("guild-id", {"autoBanEnabled": True, "logChannelId
 client.guilds.sync_bans("guild-id")
 ```
 
+### AI evidence analysis (premium keys)
+
+Keys marked **premium** by BeSafe staff can drop entire raw evidence dumps — chat
+logs, moderator notes, drive links, profile links — and receive a structured case
+file: every Discord/VRChat identifier classified by role, a catalog of the evidence
+links, a plain-language ban reason ready for `bans.create()`, and a completeness
+verdict. A non-premium key receives `403`; `503` means Gemini is not configured on
+the network. Expect 10–90 seconds per call (the SDK uses an extended timeout).
+
+```python
+result = client.evidence.analyze(
+    content="Mod report 12/28: user CoolDude (discord 123456789012345678) ...",  # up to 150k chars
+    links=["https://drive.google.com/drive/folders/1abc"],                      # optional, max 50
+    context="Reported by two independent servers",                              # optional
+    subject_hint="CoolDude",                                                    # optional
+)
+
+a = result["analysis"]
+print(a["complete"], a["missingInfo"])      # is the case actionable? what is missing?
+print(a["reason"])                           # plain-language ban reason
+print(a["primarySubject"])                   # { displayName, discordId, vrchatUserId }
+print(a["discordAccounts"], a["vrchatAccounts"])  # every id, classified by role
+print(a["evidence"])                         # cataloged evidence links
+
+# Straight into enforcement when staff approve:
+if a["complete"] and a["primarySubject"]["discordId"]:
+    client.bans.create(
+        a["primarySubject"]["discordId"],
+        a["reason"],
+        vrchat_user_ids=[v["id"] for v in a["vrchatAccounts"] if v["role"] in ("primary", "alt")],
+        evidence=[e["url"] for e in a["evidence"]],
+    )
+```
+
 ### Applying for a key programmatically (no key required)
 
 ```python
