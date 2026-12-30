@@ -151,6 +151,14 @@ links, a plain-language ban reason ready for `bans.create()`, and a completeness
 verdict. A non-premium key receives `403`; `503` means Gemini is not configured on
 the network. Expect 10–90 seconds per call (the SDK uses an extended timeout).
 
+Evidence links are **opened server-side and indexed**: Google Drive folders are
+listed, Google Docs/Sheets exported to text, individual Drive files downloaded,
+web pages stripped to readable text, and images passed to the AI as visual input
+it can actually read. Identifiers discovered *inside* opened documents validate
+exactly like the dump itself. The `linkFetch` response field reports per-link
+outcomes — private or expired links are surfaced honestly in `missingInfo` —
+so share links publicly ("anyone with the link") for best results.
+
 ```python
 result = client.evidence.analyze(
     content="Mod report 12/28: user CoolDude (discord 123456789012345678) ...",  # up to 150k chars
