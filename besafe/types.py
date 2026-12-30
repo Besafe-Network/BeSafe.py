@@ -486,11 +486,27 @@ class EvidenceAnalysis(TypedDict, total=False):
     counts: EvidenceCounts
 
 
+class LinkFetchNote(TypedDict, total=False):
+    url: str
+    ok: bool
+    note: str
+
+
+class LinkFetchSummary(TypedDict, total=False):
+    """Server-side link indexing: which evidence URLs were opened and read."""
+
+    opened: int
+    images: int
+    failed: int
+    notes: List[LinkFetchNote]
+
+
 class EvidenceAnalyzeResponse(TypedDict, total=False):
     success: bool
     analysis: EvidenceAnalysis
     model: str
     processingMs: int
+    linkFetch: LinkFetchSummary
 
 
 __all__ = [name for name in dir() if not name.startswith("_")]
