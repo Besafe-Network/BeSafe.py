@@ -419,6 +419,73 @@ class KeyStatusResponse(TypedDict, total=False):
     applications: List[KeyApplicationStatus]
     issuedKeysCount: int
     issuedKeys: List[IssuedKeyInfo]
+# ---------------------------------------------------------------------------
+# AI Evidence Analysis (premium endpoints)
+# ---------------------------------------------------------------------------
+
+EvidenceAccountRole = Literal["primary", "alt", "associate", "victim", "witness", "unknown"]
+EvidenceItemType = Literal["drive", "image", "video", "document", "screenshot", "chat-log", "profile", "other"]
+
+
+class EvidenceDiscordAccount(TypedDict, total=False):
+    id: str
+    username: str
+    role: EvidenceAccountRole
+    profileUrl: str
+
+
+class EvidenceVRChatAccount(TypedDict, total=False):
+    id: str
+    username: str
+    role: EvidenceAccountRole
+    profileUrl: str
+
+
+class EvidenceItem(TypedDict, total=False):
+    url: str
+    type: EvidenceItemType
+    description: str
+
+
+class EvidencePrimarySubject(TypedDict, total=False):
+    displayName: str
+    discordId: str
+    vrchatUserId: str
+
+
+class EvidenceCounts(TypedDict, total=False):
+    discordAccounts: int
+    vrchatAccounts: int
+    evidenceLinks: int
+
+
+class EvidenceAnalysis(TypedDict, total=False):
+    """Structured case file returned by the AI evidence analyzer.
+
+    ``reason`` is plain language and ready to pass to ``bans.create()``.
+    ``complete`` is True only when an offender identifier, evidence, and a
+    coherent offense picture are all present — ``missingInfo`` lists exactly
+    what is still needed otherwise."""
+
+    complete: bool
+    missingInfo: List[str]
+    reason: str
+    summary: str
+    offenses: List[str]
+    severityRecommendation: Literal["permanent", "temporary", "watch", "insufficient-evidence"]
+    confidence: Literal["high", "medium", "low"]
+    primarySubject: EvidencePrimarySubject
+    discordAccounts: List[EvidenceDiscordAccount]
+    vrchatAccounts: List[EvidenceVRChatAccount]
+    evidence: List[EvidenceItem]
+    counts: EvidenceCounts
+
+
+class EvidenceAnalyzeResponse(TypedDict, total=False):
+    success: bool
+    analysis: EvidenceAnalysis
+    model: str
+    processingMs: int
 
 
 __all__ = [name for name in dir() if not name.startswith("_")]

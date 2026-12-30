@@ -22,6 +22,7 @@ from .types import (
     ScamDomainCheckResponse,
     ScamDomainSubmitResponse,
     BatchCheckResponse,
+    EvidenceAnalyzeResponse,
     GuildSettings,
     GuildSettingsResponse,
     KeyApplicationResponse,
@@ -302,6 +303,42 @@ class AsyncGuildsNamespace(_BaseNamespace):
         return await self._client._request("POST", f"/guilds/{_q(guild_id)}/sync-bans")
 
 
+class AsyncEvidenceNamespace(_BaseNamespace):
+    """AI evidence analysis — premium keys only."""
+
+    async def analyze(
+        self,
+        *,
+        content: Optional[str] = None,
+        links: Optional[List[str]] = None,
+        context: Optional[str] = None,
+        subject_hint: Optional[str] = None,
+    ) -> EvidenceAnalyzeResponse:
+        """Analyze a raw evidence dump with AI — premium keys only.
+
+        Drop chat logs, moderator notes, drive links, profile links and
+        freeform text; get back a structured case file: every Discord/VRChat
+        identifier classified by role, a catalog of the evidence links, a
+        plain-language ban reason ready for ``bans.create()``, and a
+        completeness verdict listing what information is still missing.
+
+        ``content`` is the evidence text dump (max 150,000 chars); provide it
+        and/or ``links`` (max 50 evidence URLs). ``context`` adds optional
+        background instructions, ``subject_hint`` names the primary suspect.
+
+        Analysis is a paid AI inference over a large document — expect 10-90
+        seconds, hence the extended 120s timeout. Raises BeSafeApiError with
+        status 403 when the key is not premium, or 503 when Gemini is not
+        configured on the network."""
+        body = _clean({
+            "content": content,
+            "links": links,
+            "context": context,
+            "subjectHint": subject_hint,
+        })
+        return await self._client._request("POST", "/evidence/analyze", body=body, timeout=120.0)
+
+
 class AsyncKeysNamespace(_BaseNamespace):
     """Key application endpoints — no existing key required."""
 
@@ -366,6 +403,7 @@ class AsyncClient:
     banlists: AsyncBanlistsNamespace
     guilds: AsyncGuildsNamespace
     keys: AsyncKeysNamespace
+    evidence: AsyncEvidenceNamespace
 
     def __init__(
         self,
@@ -393,6 +431,7 @@ class AsyncClient:
         self.banlists = AsyncBanlistsNamespace(self)
         self.guilds = AsyncGuildsNamespace(self)
         self.keys = AsyncKeysNamespace(self)
+        self.evidence = AsyncEvidenceNamespace(self)
 
     async def lookup(self, query: str) -> LookupResponse:
         """Cross-platform search by Discord/VRChat ID or username fragment."""
@@ -405,9 +444,15 @@ class AsyncClient:
         body: Optional[Dict[str, Any]] = None,
         query: Optional[Dict[str, Any]] = None,
         raw_text: bool = False,
+        timeout: Optional[float] = None,
     ) -> Any:
         try:
-            response = await self._http.request(method, path, json=body, params=query)
+            # timeout=None means "disable timeouts" in httpx, not "use the
+            # client default" — only pass it through when actually set.
+            kwargs: Dict[str, Any] = {"json": body, "params": query}
+            if timeout is not None:
+                kwargs["timeout"] = timeout
+            response = await self._http.request(method, path, **kwargs)
         except httpx.HTTPError as exc:
             raise BeSafeNetworkError(str(exc)) from exc
 
