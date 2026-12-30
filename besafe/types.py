@@ -457,6 +457,7 @@ class EvidenceCounts(TypedDict, total=False):
     discordAccounts: int
     vrchatAccounts: int
     evidenceLinks: int
+    unclassifiedDiscordIds: int
 
 
 class EvidenceAnalysis(TypedDict, total=False):
@@ -477,6 +478,10 @@ class EvidenceAnalysis(TypedDict, total=False):
     primarySubject: EvidencePrimarySubject
     discordAccounts: List[EvidenceDiscordAccount]
     vrchatAccounts: List[EvidenceVRChatAccount]
+    #: Snowflakes found in the dump the AI did not classify as user accounts
+    #: (message/channel ids from chat-log exports). Listed for transparency —
+    #: do NOT treat as offender accounts.
+    unclassifiedDiscordIds: List[str]
     evidence: List[EvidenceItem]
     counts: EvidenceCounts
 
