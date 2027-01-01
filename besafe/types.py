@@ -432,6 +432,10 @@ class EvidenceDiscordAccount(TypedDict, total=False):
     username: str
     role: EvidenceAccountRole
     profileUrl: str
+    #: 'verbatim' — id literally appears in input/fetched content
+    #: (regex-verified). 'image' — AI-transcribed from a screenshot,
+    #: format-valid but not machine-verifiable.
+    provenance: str
 
 
 class EvidenceVRChatAccount(TypedDict, total=False):
@@ -439,6 +443,7 @@ class EvidenceVRChatAccount(TypedDict, total=False):
     username: str
     role: EvidenceAccountRole
     profileUrl: str
+    provenance: str
 
 
 class EvidenceItem(TypedDict, total=False):
